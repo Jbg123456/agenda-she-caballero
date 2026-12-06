@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda Chez Caballero — Spa y Estética</title>
+<meta name="description" content="Reservá tu cita de pestañas, cejas, faciales, corporales, terapias, podología, maquillaje y peinado.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3a2e2a">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+  :root { --crema:#faf6f2; --blanco:#fff; --cafe:#3a2e2a; --rosa:#b76e79; --rosa2:#f3e3e5; --gris:#8a7d78; --linea:#e8ddd8; --verde:#3f7d5a; --rojo:#b0413e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--crema); color:var(--cafe); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.45; }
+  header { background:var(--cafe); color:var(--crema); text-align:center; padding:22px 16px 16px; }
+  header h1 { margin:0; font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:1.7rem; letter-spacing:.5px; }
+  header h1 span { color:#e8b4bb; }
+  header p { margin:4px 0 0; opacity:.8; font-size:.9rem; }
+  .muestra { background:var(--rosa2); color:var(--rosa); font-size:.78rem; text-align:center; padding:5px; }
+  main { max-width:680px; margin:0 auto; padding:14px; }
+  section, .tarjeta { background:var(--blanco); border:1px solid var(--linea); border-radius:16px; padding:16px; margin-bottom:14px; }
+  h2 { margin:0 0 10px; font-family:Georgia,serif; font-weight:400; color:var(--rosa); font-size:1.25rem; }
+  h3 { margin:16px 0 6px; font-size:1rem; color:var(--cafe); border-bottom:1px solid var(--linea); padding-bottom:4px; }
+  label { display:block; font-size:.86rem; color:var(--gris); margin:9px 0 3px; }
+  input, select, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--linea); background:var(--crema); color:var(--cafe); font-size:1rem; font-family:inherit; }
+  textarea { min-height:64px; resize:vertical; }
+  button, .boton { cursor:pointer; border:0; border-radius:12px; font-size:1rem; font-weight:600; padding:12px 16px; font-family:inherit; }
+  .principal { background:var(--rosa); color:#fff; width:100%; margin-top:12px; }
+  .secundario { background:var(--rosa2); color:var(--rosa); }
+  .chico { padding:7px 11px; font-size:.88rem; }
+  .peligro { background:#f6e1e0; color:var(--rojo); }
+  .instalar { margin-top:12px; background:#e8b4bb; color:var(--cafe); }
+  .categorias { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .cat { background:var(--crema); border:1px solid var(--linea); border-radius:12px; padding:12px 8px; text-align:center; font-size:.92rem; cursor:pointer; }
+  .cat.activo, .servicio.activo, .hora.activo { background:var(--rosa); color:#fff; border-color:var(--rosa); }
+  .cat .icono { font-size:1.5rem; display:block; }
+  .servicio { display:flex; justify-content:space-between; gap:8px; padding:11px 12px; border:1px solid var(--linea); border-radius:12px; margin-top:7px; cursor:pointer; }
+  .servicio small { opacity:.8; white-space:nowrap; }
+  .horas { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+  .hora { border:1px solid var(--linea); border-radius:10px; padding:9px 0; text-align:center; cursor:pointer; background:var(--crema); font-size:.92rem; }
+  .aviso { background:var(--rosa2); border-radius:12px; padding:11px 13px; font-size:.9rem; margin-top:10px; }
+  .ok { background:#e3f1e8; color:var(--verde); }
+  .reglas li { margin-bottom:6px; }
+  .checkfila { display:flex; gap:8px; align-items:flex-start; margin-top:12px; font-size:.9rem; }
+  .checkfila input { width:auto; margin-top:3px; }
+  .checks { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; }
+  .checks label { display:flex; gap:6px; align-items:center; color:var(--cafe); margin:3px 0; font-size:.9rem; }
+  .checks input { width:auto; }
+  .oculto { display:none !important; }
+  .pestanas { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
+  .pestanas button { background:var(--blanco); border:1px solid var(--linea); color:var(--cafe); white-space:nowrap; }
+  .pestanas button.activo { background:var(--cafe); color:var(--crema); }
+  .fila { display:flex; gap:8px; align-items:center; }
+  .fila > * { flex:1; }
+  .item { border:1px solid var(--linea); border-radius:12px; padding:11px 12px; margin-top:8px; background:var(--crema); }
+  .item b { display:block; }
+  .item small { color:var(--gris); }
+  .etiqueta { display:inline-block; font-size:.75rem; padding:2px 8px; border-radius:20px; background:var(--rosa2); color:var(--rosa); margin-left:4px; }
+  .etiqueta.verde { background:#e3f1e8; color:var(--verde); }
+  .etiqueta.roja { background:#f6e1e0; color:var(--rojo); }
+  canvas { width:100%; height:170px; border:1px dashed var(--rosa); border-radius:12px; background:#fff; touch-action:none; display:block; }
+  .firma-img { width:100%; max-height:170px; object-fit:contain; border:1px solid var(--linea); border-radius:12px; background:#fff; }
+  footer { text-align:center; color:var(--gris); font-size:.8rem; padding:6px 16px 30px; }
+  footer a { color:var(--rosa); }
+  @media print {
+    header, .muestra, footer, .pestanas, .no-imprimir, button { display:none !important; }
+    body { background:#fff; }
+    section, .tarjeta { border:0; padding:0; }
+    input, select, textarea { border:0; border-bottom:1px solid #ccc; border-radius:0; background:#fff; }
+  }
+</style>
+</head>
+<body>
+<div class="muestra">Versión de muestra</div>
+<header>
+  <h1>Agenda <span id="nombre-spa">Chez Caballero</span></h1>
+  <p>Spa · Estética · Terapias</p>
+  <button class="instalar chico" id="instalar">📲 Instalar app gratis</button>
+  <div class="aviso oculto" id="guia-instalar" style="color:var(--cafe);text-align:left"></div>
+</header>
+
+<main>
+<!-- ================= PARTE PÚBLICA: RESERVAR ================= -->
+<div id="vista-publica">
+  <section>
+    <h2>1. ¿Qué servicio querés?</h2>
+    <div class="categorias" id="categorias"></div>
+    <div id="servicios"></div>
+  </section>
+
+  <section id="paso-fecha" class="oculto">
+    <h2>2. Elegí el día y la hora</h2>
+    <label for="fecha">Día</label>
+    <input type="date" id="fecha">
+    <div id="aviso-fecha" class="aviso oculto"></div>
+    <div class="horas" id="horas"></div>
+    <p class="aviso" style="margin-top:12px">Estos son horarios <b>sugeridos</b>. Tu cita queda <b>pendiente</b> hasta que te confirmemos que el espacio está disponible.</p>
+  </section>
+
+  <section id="paso-datos" class="oculto">
+    <h2>3. Tus datos</h2>
+    <label for="r-nombre">Nombre completo</label><input id="r-nombre" autocomplete="name">
+    <label for="r-telefono">Teléfono (WhatsApp)</label><input id="r-telefono" type="tel" autocomplete="tel">
+    <label for="r-nota">Comentario (opcional)</label><textarea id="r-nota" placeholder="Ej.: es mi primera vez, tengo piel sensible, es para una boda…"></textarea>
+    <div class="aviso" id="resumen"></div>
+    <label class="checkfila"><input type="checkbox" id="r-acepto"> <span>Acepto las condiciones: <b>la cita se aparta pagando el 50%</b> del servicio y <b>si no llego, se cobra el 100%</b>.</span></label>
+    <button class="principal" id="enviar">Enviar solicitud por WhatsApp</button>
+    <div id="enviado" class="aviso ok oculto"></div>
+  </section>
+
+  <section>
+    <h2>Condiciones de las citas</h2>
+    <ul class="reglas">
+      <li><b>Para apartar tu espacio</b> se paga el <b>50% del servicio</b> por SINPE Móvil<span id="sinpe-txt"></span>.</li>
+      <li>Tu cita <b>solo queda confirmada</b> cuando te respondemos y recibimos el 50%.</li>
+      <li><b>Si no llegás a la cita, se cobra el 100% del servicio.</b></li>
+      <li>Lunes a sábado: todos los servicios. <b>Domingos: solo maquillaje, peinado y eventos grandes o bodas.</b></li>
+    </ul>
+  </section>
+</div>
+
+<!-- ================= PANEL DE LA DUEÑA ================= -->
+<div id="vista-panel" class="oculto">
+  <section id="candado">
+    <h2>Acceso para la dueña</h2>
+    <p id="candado-texto">Creá un PIN de 4 números para proteger los expedientes en este celular.</p>
+    <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN">
+    <button class="principal" id="entrar">Entrar</button>
+    <button class="secundario chico" id="volver1" style="margin-top:10px">← Volver a reservas</button>
+  </section>
+
+  <div id="panel" class="oculto">
+    <div class="pestanas">
+      <button data-p="clientes" class="activo">👩 Clientes</button>
+      <button data-p="citas">📅 Citas</button>
+      <button data-p="ajustes">⚙️ Ajustes</button>
+      <button id="salir">Salir</button>
+    </div>
+
+    <!-- Lista de clientes -->
+    <section id="p-clientes">
+      <h2>Expedientes clínicos</h2>
+      <div class="fila"><input id="buscar-cliente" placeholder="Buscar por nombre o teléfono"><button class="secundario" id="nuevo-cliente" style="flex:0 0 auto">+ Nuevo</button></div>
+      <div id="lista-clientes"></div>
+    </section>
+
+    <!-- Expediente -->
+    <section id="p-expediente" class="oculto">
+      <div class="fila no-imprimir"><button class="secundario chico" id="volver-lista" style="flex:0 0 auto">← Clientes</button><span></span><button class="secundario chico" id="imprimir" style="flex:0 0 auto">🖨️ Imprimir / PDF</button></div>
+      <h2 id="titulo-exp">Expediente clínico</h2>
+      <div id="formulario"></div>
+
+      <h3>Seguimiento: tratamientos realizados</h3>
+      <div id="lista-sesiones"></div>
+      <div class="tarjeta no-imprimir" style="background:var(--crema)">
+        <div class="fila"><div><label>Fecha</label><input type="date" id="s-fecha"></div><div><label>Área</label><select id="s-area"><option>Facial</option><option>Corporal</option><option>Terapia</option></select></div></div>
+        <label>Tratamiento realizado</label><input id="s-trat">
+        <label>Productos utilizados</label><textarea id="s-prod" placeholder="Marca, nombre del producto, concentración…"></textarea>
+        <label>Observaciones y resultados</label><textarea id="s-notas"></textarea>
+        <label>Próxima cita</label><input type="date" id="s-proxima">
+        <button class="secundario" id="agregar-sesion" style="width:100%;margin-top:10px">+ Agregar al seguimiento</button>
+      </div>
+
+      <h3>Consentimiento y firma de la clienta</h3>
+      <label>Tratamientos que se autorizan</label>
+      <textarea id="c-trat" placeholder="Ej.: limpieza facial profunda, peeling suave, 6 sesiones de drenaje linfático…"></textarea>
+      <p class="aviso" id="c-texto"></p>
+      <div id="firma-guardada"></div>
+      <canvas id="firma" class="no-imprimir"></canvas>
+      <div class="fila no-imprimir" style="margin-top:6px"><button class="secundario chico" id="borrar-firma">Borrar firma</button><span></span></div>
+
+      <button class="principal no-imprimir" id="guardar-exp">💾 Guardar expediente</button>
+      <div id="guardado" class="aviso ok oculto"></div>
+      <button class="peligro chico no-imprimir" id="eliminar-exp" style="margin-top:14px">Eliminar este expediente</button>
+    </section>
+
+    <!-- Citas -->
+    <section id="p-citas" class="oculto">
+      <h2>Citas confirmadas</h2>
+      <p class="aviso">Cuando confirmés una solicitud por WhatsApp y recibás el 50%, anotala aquí.</p>
+      <div class="tarjeta" style="background:var(--crema)">
+        <label>Clienta</label><input id="ci-nombre" list="nombres-clientes">
+        <datalist id="nombres-clientes"></datalist>
+        <label>Teléfono</label><input id="ci-tel" type="tel">
+        <label>Servicio</label><select id="ci-servicio"></select>
+        <div class="fila"><div><label>Día</label><input type="date" id="ci-fecha"></div><div><label>Hora</label><input type="time" id="ci-hora"></div></div>
+        <div class="fila"><div><label>Precio total (₡)</label><input type="number" id="ci-precio"></div><div><label>Abono recibido (₡)</label><input type="number" id="ci-abono"></div></div>
+        <button class="secundario" id="agregar-cita" style="width:100%;margin-top:10px">+ Anotar cita</button>
+      </div>
+      <div id="lista-citas"></div>
+    </section>
+
+    <!-- Ajustes -->
+    <section id="p-ajustes" class="oculto">
+      <h2>Ajustes</h2>
+      <label>Nombre del spa</label><input id="a-spa">
+      <label>WhatsApp donde llegan las solicitudes (con 506)</label><input id="a-whatsapp" inputmode="numeric">
+      <label>Número de SINPE Móvil</label><input id="a-sinpe" inputmode="numeric">
+      <button class="principal" id="guardar-ajustes">Guardar ajustes</button>
+      <div id="ajustes-ok" class="aviso ok oculto">Ajustes guardados.</div>
+      <h3>Copia de seguridad</h3>
+      <p style="font-size:.9rem">Los expedientes se guardan <b>solo en este celular</b>. Descargá una copia cada semana y guardala en tu correo o en Drive.</p>
+      <div class="fila"><button class="secundario" id="descargar">⬇️ Descargar copia</button><button class="secundario" id="cargar-btn">⬆️ Cargar copia</button></div>
+      <input type="file" id="cargar" accept="application/json" class="oculto">
+      <h3>PIN</h3>
+      <button class="secundario" id="cambiar-pin">Cambiar PIN</button>
+    </section>
+  </div>
+</div>
+</main>
+<footer>
+  <span id="pie-spa">Chez Caballero</span> · Spa y Estética<br>
+  <a href="#" id="ir-panel">Acceso para la dueña</a>
+</footer>
+
+<script>
+// ================= DATOS FIJOS =================
+const CATEGORIAS = [
+  { id:"pestanas", nombre:"Pestañas", icono:"👁️", servicios:[["Extensión de pestañas",120],["Lifting de pestañas",60]] },
+  { id:"cejas", nombre:"Cejas", icono:"✨", servicios:[["Laminado de cejas",60],["Diseño de cejas",30]] },
+  { id:"faciales", nombre:"Tratamientos faciales", icono:"🌸", servicios:[["Limpieza facial profunda",60],["Tratamiento facial (acné, manchas, hidratación)",75]] },
+  { id:"corporales", nombre:"Tratamientos corporales", icono:"💆", servicios:[["Tratamiento corporal (reductivo, reafirmante, drenaje)",60],["Masaje relajante",60]] },
+  { id:"terapias", nombre:"Terapias", icono:"🩺", servicios:[["Terapia de nervio ciático",60],["Terapia reumatológica",60],["Terapia de lumbalgia",60],["Terapia para problemas de articulaciones",60],["Terapia para derrame facial",45]] },
+  { id:"podologia", nombre:"Podología", icono:"🦶", servicios:[["Podología",60]] },
+  { id:"maquillaje", nombre:"Maquillaje y peinado", icono:"💄", domingo:true, servicios:[["Maquillaje profesional",60],["Peinado profesional",60],["Maquillaje y peinado",120],["Novias, bodas y eventos grandes",240]] },
+];
+const HORARIO = { semana:[8*60, 18*60], domingo:[6*60, 16*60] }; // minutos desde medianoche
+const DIAS = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","setiembre","octubre","noviembre","diciembre"];
+
+const $ = id => document.getElementById(id);
+const CLAVE = "agendaSpa";
+let db = JSON.parse(localStorage.getItem(CLAVE) || "null") || { ajustes:{ spa:"Chez Caballero", whatsapp:"50672822130", sinpe:"", pin:"" }, clientes:[], citas:[] };
+const guardarDB = () => localStorage.setItem(CLAVE, JSON.stringify(db));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const hhmm = m => { const h = Math.floor(m/60), mm = m%60, h12 = ((h+11)%12)+1; return `${h12}:${String(mm).padStart(2,"0")} ${h<12?"a. m.":"p. m."}`; };
+const fechaLarga = iso => { const d = new Date(iso+"T12:00:00"); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
+const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const durTxt = m => m >= 60 ? `${Math.floor(m/60)} h${m%60 ? " " + (m%60) + " min" : ""}` : `${m} min`;
+
+function aplicarNombre() {
+  $("nombre-spa").textContent = db.ajustes.spa;
+  $("pie-spa").textContent = db.ajustes.spa;
+  document.title = `Agenda ${db.ajustes.spa} — Spa y Estética`;
+  $("sinpe-txt").textContent = db.ajustes.sinpe ? ` al ${db.ajustes.sinpe}` : "";
+}
+
+// ================= RESERVAS =================
+let sel = { cat:null, servicio:null, dur:0, fecha:"", hora:null };
+
+function pintarCategorias() {
+  $("categorias").innerHTML = "";
+  CATEGORIAS.forEach(c => {
+    const d = document.createElement("div");
+    d.className = "cat" + (sel.cat === c ? " activo" : "");
+    d.innerHTML = `<span class="icono">${c.icono}</span>${c.nombre}`;
+    d.onclick = () => { sel = { cat:c, servicio:null, dur:0, fecha:sel.fecha, hora:null }; pintarCategorias(); pintarServicios(); pasos(); };
+    $("categorias").appendChild(d);
+  });
+}
+function pintarServicios() {
+  $("servicios").innerHTML = "";
+  if (!sel.cat) return;
+  sel.cat.servicios.forEach(([n, m]) => {
+    const d = document.createElement("div");
+    d.className = "servicio" + (sel.servicio === n ? " activo" : "");
+    d.innerHTML = `<span>${n}</span><small>${durTxt(m)}</small>`;
+    d.onclick = () => { sel.servicio = n; sel.dur = m; sel.hora = null; pintarServicios(); pintarHoras(); pasos(); };
+    $("servicios").appendChild(d);
+  });
+}
+function pintarHoras() {
+  $("horas").innerHTML = ""; $("aviso-fecha").classList.add("oculto");
+  if (!sel.servicio || !sel.fecha) return;
+  const dia = new Date(sel.fecha + "T12:00:00").getDay();
+  if (dia === 0 && !sel.cat.domingo) {
+    $("aviso-fecha").innerHTML = "Los <b>domingos</b> son solo para <b>maquillaje, peinado y eventos grandes o bodas</b>. Elegí otro día, por favor.";
+    $("aviso-fecha").classList.remove("oculto"); return;
+  }
+  const [abre, cierra] = dia === 0 ? HORARIO.domingo : HORARIO.semana;
+  const ahora = new Date(), esHoy = sel.fecha === hoyISO(), minAhora = ahora.getHours()*60 + ahora.getMinutes() + 60;
+  let hay = 0;
+  for (let m = abre; m + sel.dur <= cierra; m += 30) {
+    if (esHoy && m < minAhora) continue;
+    hay++;
+    const b = document.createElement("div");
+    b.className = "hora" + (sel.hora === m ? " activo" : "");
+    b.textContent = hhmm(m);
+    b.onclick = () => { sel.hora = m; pintarHoras(); pasos(); };
+    $("horas").appendChild(b);
+  }
+  if (!hay) { $("aviso-fecha").textContent = "Ya no quedan horarios para ese día. Elegí otro, por favor."; $("aviso-fecha").classList.remove("oculto"); }
+}
+function pasos() {
+  $("paso-fecha").classList.toggle("oculto", !sel.servicio);
+  const listo = sel.servicio && sel.fecha && sel.hora !== null;
+  $("paso-datos").classList.toggle("oculto", !listo);
+  if (listo) $("resumen").innerHTML = `<b>${esc(sel.servicio)}</b> (${durTxt(sel.dur)})<br>${fechaLarga(sel.fecha)}, ${hhmm(sel.hora)}<br><small>Pendiente de confirmar disponibilidad.</small>`;
+  $("enviado").classList.add("oculto");
+}
+$("fecha").min = hoyISO();
+{ const max = new Date(); max.setDate(max.getDate()+90); $("fecha").max = max.toISOString().slice(0,10); }
+$("fecha").onchange = () => { sel.fecha = $("fecha").value; sel.hora = null; pintarHoras(); pasos(); };
+
+$("enviar").onclick = () => {
+  const nombre = $("r-nombre").value.trim(), tel = $("r-telefono").value.trim();
+  if (!nombre || !tel) { alert("Escribí tu nombre y tu teléfono, por favor."); return; }
+  if (!$("r-acepto").checked) { alert("Para enviar la solicitud tenés que aceptar las condiciones de la cita."); return; }
+  const texto = `Hola, quiero SOLICITAR una cita en ${db.ajustes.spa}:\n`
+    + `• Servicio: ${sel.servicio} (${durTxt(sel.dur)})\n`
+    + `• Día: ${fechaLarga(sel.fecha)}\n`
+    + `• Hora: ${hhmm(sel.hora)}\n`
+    + `• Nombre: ${nombre}\n• Teléfono: ${tel}\n`
+    + ($("r-nota").value.trim() ? `• Comentario: ${$("r-nota").value.trim()}\n` : "")
+    + `Acepto que la cita se aparta con el 50% y que si no llego se cobra el total. Quedo atenta a la confirmación.`;
+  window.open(`https://wa.me/${db.ajustes.whatsapp}?text=${encodeURIComponent(texto)}`, "_blank");
+  $("enviado").innerHTML = "✅ Se abrió WhatsApp con tu solicitud. <b>Tu cita todavía no está confirmada</b>: te vamos a responder para confirmar el espacio y el pago del 50%.";
+  $("enviado").classList.remove("oculto");
+};
+
+// ================= PANEL: ACCESO =================
+function mostrarPublica() { $("vista-publica").classList.remove("oculto"); $("vista-panel").classList.add("oculto"); scrollTo(0,0); }
+$("ir-panel").onclick = e => {
+  e.preventDefault();
+  $("vista-publica").classList.add("oculto"); $("vista-panel").classList.remove("oculto");
+  $("candado").classList.remove("oculto"); $("panel").classList.add("oculto");
+  $("candado-texto").textContent = db.ajustes.pin ? "Escribí tu PIN." : "Primera vez: creá un PIN de 4 números para proteger los expedientes en este celular.";
+  $("pin").value = ""; scrollTo(0,0);
+};
+$("volver1").onclick = mostrarPublica;
+$("entrar").onclick = () => {
+  const p = $("pin").value.trim();
+  if (!/^\d{4,8}$/.test(p)) { alert("El PIN tiene que ser de 4 a 8 números."); return; }
+  if (!db.ajustes.pin) { db.ajustes.pin = p; guardarDB(); }
+  else if (p !== db.ajustes.pin) { alert("PIN incorrecto."); return; }
+  $("candado").classList.add("oculto"); $("panel").classList.remove("oculto");
+  irPestana("clientes");
+};
+$("salir").onclick = mostrarPublica;
+document.querySelectorAll(".pestanas button[data-p]").forEach(b => b.onclick = () => irPestana(b.dataset.p));
+function irPestana(p) {
+  document.querySelectorAll(".pestanas button[data-p]").forEach(b => b.classList.toggle("activo", b.dataset.p === p));
+  ["clientes","citas","ajustes","expediente"].forEach(x => $("p-"+x).classList.toggle("oculto", x !== p));
+  if (p === "clientes") pintarClientes();
+  if (p === "citas") pintarCitas();
+  if (p === "ajustes") { $("a-spa").value = db.ajustes.spa; $("a-whatsapp").value = db.ajustes.whatsapp; $("a-sinpe").value = db.ajustes.sinpe; $("ajustes-ok").classList.add("oculto"); }
+}
+
+// ================= EXPEDIENTE CLÍNICO =================
+const SECCIONES = [
+  { t:"Datos personales", c:[
+    ["datos.nombre","Nombre completo","text"], ["datos.cedula","Cédula","text"], ["datos.nacimiento","Fecha de nacimiento","date"],
+    ["datos.telefono","Teléfono","tel"], ["datos.correo","Correo","email"], ["datos.direccion","Dirección","text"],
+    ["datos.ocupacion","Ocupación","text"], ["datos.emergencia","Contacto de emergencia (nombre y teléfono)","text"] ]},
+  { t:"Salud y alergias", c:[
+    ["salud.alergico","¿Es alérgica o alérgico a algo?","select",["","No","Sí"]],
+    ["salud.alergias","¿A qué? (medicamentos, productos, alimentos, látex…)","textarea"],
+    ["salud.condiciones","Condiciones de salud","checks",["Diabetes","Hipertensión","Embarazo o lactancia","Tiroides","Problemas de circulación","Marcapasos o implantes metálicos","Epilepsia","Cáncer (actual o anterior)","Enfermedad de la piel","Herpes"]],
+    ["salud.medicamentos","Medicamentos que toma","textarea"], ["salud.cirugias","Cirugías o lesiones recientes","textarea"] ]},
+  { t:"Tratamientos anteriores en otro lugar", c:[
+    ["previos.tuvo","¿Se ha hecho tratamientos en otro lugar?","select",["","No","Sí"]],
+    ["previos.cuales","¿Qué se hizo, dónde y cuándo?","textarea"], ["previos.reaccion","¿Tuvo alguna reacción o mal resultado?","textarea"] ]},
+  { t:"Estudio de piel", c:[
+    ["piel.tipo","Tipo de piel","select",["","Normal","Seca","Grasa","Mixta","Sensible"]],
+    ["piel.fototipo","Fototipo (Fitzpatrick)","select",["","I","II","III","IV","V","VI"]],
+    ["piel.hallazgos","Lo que se observa","checks",["Acné","Manchas","Arrugas o líneas","Poros abiertos","Deshidratación","Rosácea o enrojecimiento","Cicatrices","Flacidez","Ojeras","Puntos negros"]],
+    ["piel.notas","Observaciones del estudio de piel","textarea"] ]},
+  { t:"Diagnóstico y plan de tratamiento", c:[
+    ["diag.diagnostico","Diagnóstico de piel","textarea"],
+    ["diag.area","Tipo de tratamiento","checks",["Facial","Corporal","Terapia"]],
+    ["diag.tratamiento","Tratamiento recomendado","textarea"], ["diag.sesiones","Número de sesiones","number"],
+    ["diag.frecuencia","Cada cuánto vienen las citas","select",["","Cada semana","Cada 15 días","Cada 3 semanas","Cada mes","Cada 2 meses","Otro"]],
+    ["diag.proxima","Próxima cita","date"] ]},
+];
+const leer = (o, ruta) => ruta.split(".").reduce((a, k) => (a || {})[k], o);
+const escribir = (o, ruta, v) => { const ks = ruta.split("."); let a = o; ks.slice(0,-1).forEach(k => a = a[k] = a[k] || {}); a[ks.at(-1)] = v; };
+let actual = null;
+
+function armarFormulario() {
+  let h = "";
+  SECCIONES.forEach(s => {
+    h += `<h3>${s.t}</h3>`;
+    s.c.forEach(([ruta, et, tipo, ops]) => {
+      const id = "f-" + ruta.replace(".", "-");
+      if (tipo === "textarea") h += `<label for="${id}">${et}</label><textarea id="${id}" data-r="${ruta}"></textarea>`;
+      else if (tipo === "select") h += `<label for="${id}">${et}</label><select id="${id}" data-r="${ruta}">${ops.map(o => `<option>${o}</option>`).join("")}</select>`;
+      else if (tipo === "checks") h += `<label>${et}</label><div class="checks" data-r="${ruta}" data-checks>${ops.map(o => `<label><input type="checkbox" value="${o}"> ${o}</label>`).join("")}</div>`;
+      else h += `<label for="${id}">${et}</label><input id="${id}" type="${tipo}" data-r="${ruta}">`;
+    });
+  });
+  $("formulario").innerHTML = h;
+}
+function abrirExpediente(cliente) {
+  actual = cliente || { id: Date.now().toString(36), creado: hoyISO(), sesiones:[], consentimiento:{} };
+  irPestana("expediente");
+  document.querySelectorAll("#formulario [data-r]").forEach(el => {
+    const v = leer(actual, el.dataset.r);
+    if (el.hasAttribute("data-checks")) el.querySelectorAll("input").forEach(i => i.checked = (v || []).includes(i.value));
+    else el.value = v ?? "";
+  });
+  $("titulo-exp").textContent = cliente ? `Expediente de ${actual.datos?.nombre || ""}` : "Nuevo expediente clínico";
+  $("c-trat").value = actual.consentimiento.tratamientos || "";
+  pintarConsentimiento(); pintarSesiones(); limpiarFirma();
+  $("s-fecha").value = hoyISO();
+  $("guardado").classList.add("oculto");
+  $("eliminar-exp").classList.toggle("oculto", !cliente);
+  scrollTo(0,0);
+}
+function pintarConsentimiento() {
+  const nombre = $("f-datos-nombre").value || "__________";
+  $("c-texto").innerHTML = `Yo, <b>${esc(nombre)}</b>, autorizo a <b>${esc(db.ajustes.spa)}</b> a realizarme los tratamientos indicados arriba. Me explicaron en qué consisten, sus cuidados y sus posibles molestias. Declaro que la información de salud que di es verdadera. Autorizo que mis datos se guarden de forma confidencial en mi expediente (Ley 8968 de Protección de Datos).`;
+  const c = actual.consentimiento;
+  $("firma-guardada").innerHTML = c.firma ? `<img class="firma-img" src="${c.firma}" alt="Firma"><small>Firmado el ${esc(c.fecha)}. Si firmás de nuevo abajo, se reemplaza.</small>` : "";
+}
+function pintarSesiones() {
+  const ss = (actual.sesiones || []).slice().sort((a,b) => b.fecha.localeCompare(a.fecha));
+  $("lista-sesiones").innerHTML = ss.length ? "" : `<p style="color:var(--gris);font-size:.9rem">Todavía no hay tratamientos anotados.</p>`;
+  ss.forEach(s => {
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = `<b>${esc(s.tratamiento)} <span class="etiqueta">${esc(s.area)}</span></b><small>${fechaLarga(s.fecha)}</small>`
+      + (s.productos ? `<div style="font-size:.9rem"><b style="display:inline">Productos:</b> ${esc(s.productos)}</div>` : "")
+      + (s.notas ? `<div style="font-size:.9rem"><b style="display:inline">Observaciones:</b> ${esc(s.notas)}</div>` : "")
+      + (s.proxima ? `<div style="font-size:.9rem"><b style="display:inline">Próxima cita:</b> ${fechaLarga(s.proxima)}</div>` : "");
+    const b = document.createElement("button"); b.className = "peligro chico no-imprimir"; b.textContent = "Quitar"; b.style.marginTop = "6px";
+    b.onclick = () => { if (confirm("¿Quitar este tratamiento del seguimiento?")) { actual.sesiones = actual.sesiones.filter(x => x !== s); pintarSesiones(); } };
+    d.appendChild(b); $("lista-sesiones").appendChild(d);
+  });
+}
+$("agregar-sesion").onclick = () => {
+  if (!$("s-trat").value.trim()) { alert("Escribí qué tratamiento se hizo."); return; }
+  actual.sesiones = actual.sesiones || [];
+  actual.sesiones.push({ fecha:$("s-fecha").value || hoyISO(), area:$("s-area").value, tratamiento:$("s-trat").value.trim(), productos:$("s-prod").value.trim(), notas:$("s-notas").value.trim(), proxima:$("s-proxima").value });
+  if ($("s-proxima").value) $("f-diag-proxima").value = $("s-proxima").value;
+  ["s-trat","s-prod","s-notas","s-proxima"].forEach(i => $(i).value = "");
+  pintarSesiones();
+};
+$("guardar-exp").onclick = () => {
+  document.querySelectorAll("#formulario [data-r]").forEach(el => {
+    escribir(actual, el.dataset.r, el.hasAttribute("data-checks") ? [...el.querySelectorAll("input:checked")].map(i => i.value) : el.value.trim());
+  });
+  if (!actual.datos?.nombre) { alert("Falta el nombre de la clienta."); return; }
+  actual.consentimiento.tratamientos = $("c-trat").value.trim();
+  if (hayFirma) { actual.consentimiento.firma = $("firma").toDataURL("image/png"); actual.consentimiento.fecha = new Date().toLocaleString("es-CR"); actual.consentimiento.nombreFirma = actual.datos.nombre; }
+  const i = db.clientes.findIndex(c => c.id === actual.id);
+  if (i >= 0) db.clientes[i] = actual; else db.clientes.push(actual);
+  guardarDB();
+  $("titulo-exp").textContent = `Expediente de ${actual.datos.nombre}`;
+  pintarConsentimiento(); limpiarFirma();
+  $("eliminar-exp").classList.remove("oculto");
+  $("guardado").textContent = "✅ Expediente guardado.";
+  $("guardado").classList.remove("oculto");
+};
+$("eliminar-exp").onclick = () => {
+  if (!confirm("¿Eliminar este expediente? No se puede recuperar si no tenés copia.")) return;
+  db.clientes = db.clientes.filter(c => c.id !== actual.id); guardarDB(); irPestana("clientes");
+};
+$("volver-lista").onclick = () => irPestana("clientes");
+$("imprimir").onclick = () => window.print();
+$("nuevo-cliente").onclick = () => abrirExpediente(null);
+$("buscar-cliente").oninput = pintarClientes;
+function pintarClientes() {
+  const q = $("buscar-cliente").value.toLowerCase();
+  const lista = db.clientes.filter(c => !q || (c.datos?.nombre || "").toLowerCase().includes(q) || (c.datos?.telefono || "").includes(q))
+    .sort((a,b) => (a.datos?.nombre || "").localeCompare(b.datos?.nombre || ""));
+  $("lista-clientes").innerHTML = lista.length ? "" : `<p style="color:var(--gris)">${db.clientes.length ? "No encontré a nadie con ese nombre." : "Todavía no hay expedientes. Tocá «+ Nuevo» para crear el primero."}</p>`;
+  lista.forEach(c => {
+    const d = document.createElement("div"); d.className = "item"; d.style.cursor = "pointer";
+    const ult = (c.sesiones || []).map(s => s.fecha).sort().at(-1);
+    const alerg = c.salud?.alergico === "Sí" ? `<span class="etiqueta roja">Alergias</span>` : "";
+    const firma = c.consentimiento?.firma ? `<span class="etiqueta verde">Firmado</span>` : `<span class="etiqueta">Sin firma</span>`;
+    d.innerHTML = `<b>${esc(c.datos?.nombre)} ${alerg} ${firma}</b><small>${esc(c.datos?.telefono || "")}${ult ? " · Último tratamiento: " + fechaLarga(ult) : ""}${c.diag?.proxima ? " · Próxima cita: " + fechaLarga(c.diag.proxima) : ""}</small>`;
+    d.onclick = () => abrirExpediente(c);
+    $("lista-clientes").appendChild(d);
+  });
+}
+
+// Firma
+const lienzo = $("firma"), ctx = lienzo.getContext("2d");
+let hayFirma = false, dibujando = false;
+function ajustarLienzo() {
+  const r = lienzo.getBoundingClientRect(); if (!r.width) return;
+  const dpr = window.devicePixelRatio || 1;
+  lienzo.width = r.width * dpr; lienzo.height = r.height * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#1a1a1a";
+}
+function limpiarFirma() { ajustarLienzo(); ctx.clearRect(0,0,lienzo.width,lienzo.height); hayFirma = false; }
+const punto = e => { const r = lienzo.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+lienzo.addEventListener("pointerdown", e => { if (!lienzo.width || lienzo.width < 10) ajustarLienzo(); dibujando = true; lienzo.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...punto(e)); });
+lienzo.addEventListener("pointermove", e => { if (!dibujando) return; ctx.lineTo(...punto(e)); ctx.stroke(); hayFirma = true; });
+lienzo.addEventListener("pointerup", () => dibujando = false);
+lienzo.addEventListener("pointercancel", () => dibujando = false);
+$("borrar-firma").onclick = limpiarFirma;
+document.addEventListener("input", e => { if (e.target.id === "f-datos-nombre") pintarConsentimiento(); });
+
+// ================= CITAS =================
+function llenarServicios() {
+  $("ci-servicio").innerHTML = CATEGORIAS.map(c => `<optgroup label="${c.nombre}">${c.servicios.map(([n]) => `<option>${n}</option>`).join("")}</optgroup>`).join("");
+}
+$("agregar-cita").onclick = () => {
+  const n = $("ci-nombre").value.trim();
+  if (!n || !$("ci-fecha").value || !$("ci-hora").value) { alert("Falta la clienta, el día o la hora."); return; }
+  db.citas.push({ id:Date.now().toString(36), nombre:n, tel:$("ci-tel").value.trim(), servicio:$("ci-servicio").value, fecha:$("ci-fecha").value, hora:$("ci-hora").value, precio:+$("ci-precio").value || 0, abono:+$("ci-abono").value || 0, estado:"Confirmada" });
+  guardarDB(); ["ci-nombre","ci-tel","ci-precio","ci-abono","ci-hora"].forEach(i => $(i).value = ""); pintarCitas();
+};
+function pintarCitas() {
+  $("nombres-clientes").innerHTML = db.clientes.map(c => `<option value="${esc(c.datos?.nombre)}">`).join("");
+  const hoy = hoyISO();
+  const lista = db.citas.slice().sort((a,b) => (a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+  const prox = lista.filter(c => c.fecha >= hoy), pas = lista.filter(c => c.fecha < hoy).reverse().slice(0,20);
+  $("lista-citas").innerHTML = (prox.length ? "<h3>Próximas</h3>" : "<p style='color:var(--gris)'>No hay citas próximas anotadas.</p>");
+  const pintar = c => {
+    const d = document.createElement("div"); d.className = "item";
+    const color = c.estado === "Realizada" ? "verde" : c.estado === "No se presentó" ? "roja" : "";
+    const [h, m] = c.hora.split(":").map(Number);
+    const falta = c.precio ? Math.max(c.precio - c.abono, 0) : 0;
+    d.innerHTML = `<b>${esc(c.nombre)} <span class="etiqueta ${color}">${esc(c.estado)}</span></b><small>${fechaLarga(c.fecha)}, ${hhmm(h*60+m)} · ${esc(c.servicio)}</small>`
+      + (c.precio ? `<div style="font-size:.88rem">Total ₡${c.precio.toLocaleString("es-CR")} · Abono ₡${c.abono.toLocaleString("es-CR")} · ${c.estado === "No se presentó" ? "Se cobra el total" : "Falta ₡" + falta.toLocaleString("es-CR")}</div>` : "");
+    const fila = document.createElement("div"); fila.className = "fila no-imprimir"; fila.style.marginTop = "6px";
+    [["Realizada","secundario"],["No se presentó","peligro"]].forEach(([e, cl]) => {
+      const b = document.createElement("button"); b.className = cl + " chico"; b.textContent = e;
+      b.onclick = () => { c.estado = e; guardarDB(); pintarCitas(); }; fila.appendChild(b);
+    });
+    if (c.tel) { const w = document.createElement("a"); w.className = "boton secundario chico"; w.style.textAlign = "center"; w.style.textDecoration = "none"; w.textContent = "WhatsApp"; w.target = "_blank";
+      w.href = `https://wa.me/${c.tel.replace(/\D/g,"").replace(/^(\d{8})$/,"506$1")}?text=${encodeURIComponent(`Hola ${c.nombre}, te recordamos tu cita de ${c.servicio} el ${fechaLarga(c.fecha)} a las ${hhmm(h*60+m)} en ${db.ajustes.spa}. ¡Te esperamos!`)}`; fila.appendChild(w); }
+    const x = document.createElement("button"); x.className = "peligro chico"; x.textContent = "Borrar";
+    x.onclick = () => { if (confirm("¿Borrar esta cita?")) { db.citas = db.citas.filter(y => y !== c); guardarDB(); pintarCitas(); } }; fila.appendChild(x);
+    d.appendChild(fila); $("lista-citas").appendChild(d);
+  };
+  prox.forEach(pintar);
+  if (pas.length) { const h = document.createElement("h3"); h.textContent = "Anteriores"; $("lista-citas").appendChild(h); pas.forEach(pintar); }
+}
+
+// ================= AJUSTES Y COPIAS =================
+$("guardar-ajustes").onclick = () => {
+  const w = $("a-whatsapp").value.replace(/\D/g, "");
+  db.ajustes.spa = $("a-spa").value.trim() || "Chez Caballero";
+  db.ajustes.whatsapp = /^\d{8}$/.test(w) ? "506" + w : (w || db.ajustes.whatsapp);
+  db.ajustes.sinpe = $("a-sinpe").value.trim();
+  guardarDB(); aplicarNombre(); $("a-whatsapp").value = db.ajustes.whatsapp; $("ajustes-ok").classList.remove("oculto");
+};
+$("descargar").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 1)], { type:"application/json" }));
+  a.download = `copia-expedientes-${hoyISO()}.json`; a.click();
+};
+$("cargar-btn").onclick = () => $("cargar").click();
+$("cargar").onchange = async () => {
+  const f = $("cargar").files[0]; if (!f) return;
+  try {
+    const nuevo = JSON.parse(await f.text());
+    if (!nuevo.clientes || !nuevo.ajustes) throw 0;
+    if (!confirm(`Esta copia tiene ${nuevo.clientes.length} expedientes y ${(nuevo.citas||[]).length} citas. ¿Reemplazar lo que hay ahora en este celular?`)) return;
+    nuevo.ajustes.pin = db.ajustes.pin; db = nuevo; guardarDB(); aplicarNombre(); alert("Copia cargada."); irPestana("clientes");
+  } catch { alert("Ese archivo no es una copia válida de la agenda."); }
+  $("cargar").value = "";
+};
+$("cambiar-pin").onclick = () => {
+  const p = prompt("Nuevo PIN (4 a 8 números):");
+  if (p === null) return;
+  if (!/^\d{4,8}$/.test(p.trim())) { alert("El PIN tiene que ser de 4 a 8 números."); return; }
+  db.ajustes.pin = p.trim(); guardarDB(); alert("PIN cambiado.");
+};
+
+// ================= INSTALAR APP =================
+let avisoInstalar = null;
+const yaInstalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ocultarInstalar = () => { $("instalar").classList.add("oculto"); $("guia-instalar").classList.add("oculto"); };
+if (yaInstalada()) ocultarInstalar();
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); avisoInstalar = e; });
+window.addEventListener("appinstalled", ocultarInstalar);
+$("instalar").onclick = async () => {
+  if (avisoInstalar) { avisoInstalar.prompt(); const r = await avisoInstalar.userChoice; avisoInstalar = null; if (r.outcome === "accepted") ocultarInstalar(); return; }
+  const iphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $("guia-instalar").innerHTML = iphone
+    ? "<b>En iPhone:</b> abrí esta página en <b>Safari</b>, tocá <b>Compartir</b> (el cuadrito con la flecha) y elegí <b>«Agregar a inicio»</b>."
+    : "<b>En Android:</b> tocá los 3 puntitos <b>⋮</b> de Chrome y elegí <b>«Instalar app»</b> o <b>«Agregar a pantalla de inicio»</b>.";
+  $("guia-instalar").classList.remove("oculto");
+};
+
+// ================= INICIO =================
+aplicarNombre(); armarFormulario(); llenarServicios(); pintarCategorias(); pasos();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
