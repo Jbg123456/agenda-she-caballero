@@ -1,5 +1,5 @@
 // Primero internet (siempre la versión nueva); si no hay señal, usa la copia guardada.
-const CACHE = "agenda-spa-v5";
+const CACHE = "agenda-spa-v6";
 const ARCHIVOS = ["./", "./index.html", "./manifest.json", "./icono-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS))); });
 self.addEventListener("activate", e => e.waitUntil(
