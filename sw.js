@@ -1,12 +1,12 @@
 // Primero internet (siempre la versión nueva); si no hay señal, usa la copia guardada.
-const CACHE = "agenda-spa-v6";
+const CACHE = "agenda-spa-v7";
 const ARCHIVOS = ["./", "./index.html", "./manifest.json", "./icono-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS))); });
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
 ));
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }).then(r => {
       const copia = r.clone();
