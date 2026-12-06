@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agenda Chez Caballero — Spa y Estética</title>
+<title>Agenda She Caballero — Spa y Estética</title>
 <meta name="description" content="Reservá tu cita de pestañas, cejas, faciales, corporales, terapias, podología, maquillaje y peinado.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#3a2e2a">
@@ -48,6 +48,13 @@
   .checks label { display:flex; gap:6px; align-items:center; color:var(--cafe); margin:3px 0; font-size:.9rem; }
   .checks input { width:auto; }
   .oculto { display:none !important; }
+  .slot { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--linea); border-radius:10px; margin-top:6px; }
+  .slot .h { width:82px; font-weight:600; font-size:.9rem; flex:0 0 auto; }
+  .slot .e { flex:1; font-size:.88rem; }
+  .slot button { flex:0 0 auto; }
+  .slot.libre { background:#eef7f1; } .slot.libre .e { color:var(--verde); font-weight:600; }
+  .slot.ocupado { background:var(--rosa2); }
+  .slot.cerrado { background:#eeeeee; color:var(--gris); }
   .pestanas { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
   .pestanas button { background:var(--blanco); border:1px solid var(--linea); color:var(--cafe); white-space:nowrap; }
   .pestanas button.activo { background:var(--cafe); color:var(--crema); }
@@ -74,8 +81,8 @@
 <body>
 <div class="muestra">Versión de muestra</div>
 <header>
-  <h1>Agenda <span id="nombre-spa">Chez Caballero</span></h1>
-  <p>Spa · Estética · Terapias</p>
+  <h1>Agenda <span id="nombre-spa">She Caballero</span></h1>
+  <p>Agenda de citas · Spa · Estética · Terapias</p>
   <button class="instalar chico" id="instalar">📲 Instalar app gratis</button>
   <div class="aviso oculto" id="guia-instalar" style="color:var(--cafe);text-align:left"></div>
 </header>
@@ -84,7 +91,8 @@
 <!-- ================= PARTE PÚBLICA: RESERVAR ================= -->
 <div id="vista-publica">
   <section>
-    <h2>1. ¿Qué servicio querés?</h2>
+    <h2>📅 Agenda de citas</h2>
+    <p style="margin:0 0 10px"><b>1.</b> Elegí el servicio que querés:</p>
     <div class="categorias" id="categorias"></div>
     <div id="servicios"></div>
   </section>
@@ -132,14 +140,27 @@
 
   <div id="panel" class="oculto">
     <div class="pestanas">
-      <button data-p="clientes" class="activo">👩 Clientes</button>
-      <button data-p="citas">📅 Citas</button>
+      <button data-p="agenda" class="activo">📅 Agenda</button>
+      <button data-p="clientes">👩 Clientes</button>
+      <button data-p="citas">📝 Citas</button>
       <button data-p="ajustes">⚙️ Ajustes</button>
       <button id="salir">Salir</button>
     </div>
 
+    <!-- Agenda del día -->
+    <section id="p-agenda" class="oculto">
+      <h2>📅 Agenda</h2>
+      <div class="fila"><button class="secundario chico" id="ag-ant" style="flex:0 0 auto">◀ Día</button><input type="date" id="ag-fecha"><button class="secundario chico" id="ag-sig" style="flex:0 0 auto">Día ▶</button></div>
+      <p id="ag-titulo" style="font-weight:600;margin:12px 0 0"></p>
+      <div id="ag-nota" class="aviso oculto"></div>
+      <div class="fila" style="margin-top:8px"><button class="secundario chico" id="ag-cerrar-dia">Cerrar todo el día</button><button class="secundario chico" id="ag-abrir-dia">Abrir todo el día</button></div>
+      <div id="ag-lista"></div>
+      <button class="principal" id="ag-compartir">📲 Enviar horarios libres por WhatsApp</button>
+      <p class="aviso"><b>Vos decidís qué espacios das:</b> tocá <b>Cerrar</b> en los que no querés dar. Cuando confirmás una solicitud, tocá <b>Anotar cita</b> y ese horario queda ocupado.</p>
+    </section>
+
     <!-- Lista de clientes -->
-    <section id="p-clientes">
+    <section id="p-clientes" class="oculto">
       <h2>Expedientes clínicos</h2>
       <div class="fila"><input id="buscar-cliente" placeholder="Buscar por nombre o teléfono"><button class="secundario" id="nuevo-cliente" style="flex:0 0 auto">+ Nuevo</button></div>
       <div id="lista-clientes"></div>
@@ -210,7 +231,7 @@
 </div>
 </main>
 <footer>
-  <span id="pie-spa">Chez Caballero</span> · Spa y Estética<br>
+  <span id="pie-spa">She Caballero</span> · Spa y Estética<br>
   <a href="#" id="ir-panel">Acceso para la dueña</a>
 </footer>
 
@@ -231,7 +252,8 @@ const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto"
 
 const $ = id => document.getElementById(id);
 const CLAVE = "agendaSpa";
-let db = JSON.parse(localStorage.getItem(CLAVE) || "null") || { ajustes:{ spa:"Chez Caballero", whatsapp:"50672822130", sinpe:"", pin:"" }, clientes:[], citas:[] };
+let db = JSON.parse(localStorage.getItem(CLAVE) || "null") || { ajustes:{ spa:"She Caballero", whatsapp:"50672822130", sinpe:"", pin:"" }, clientes:[], citas:[] };
+if (db.ajustes.spa === "Chez Caballero") db.ajustes.spa = "She Caballero";
 const guardarDB = () => localStorage.setItem(CLAVE, JSON.stringify(db));
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const hhmm = m => { const h = Math.floor(m/60), mm = m%60, h12 = ((h+11)%12)+1; return `${h12}:${String(mm).padStart(2,"0")} ${h<12?"a. m.":"p. m."}`; };
@@ -283,6 +305,7 @@ function pintarHoras() {
   let hay = 0;
   for (let m = abre; m + sel.dur <= cierra; m += 30) {
     if (esHoy && m < minAhora) continue;
+    if (!espacioLibre(sel.fecha, m, sel.dur)) continue;
     hay++;
     const b = document.createElement("div");
     b.className = "hora" + (sel.hora === m ? " activo" : "");
@@ -335,13 +358,14 @@ $("entrar").onclick = () => {
   if (!db.ajustes.pin) { db.ajustes.pin = p; guardarDB(); }
   else if (p !== db.ajustes.pin) { alert("PIN incorrecto."); return; }
   $("candado").classList.add("oculto"); $("panel").classList.remove("oculto");
-  irPestana("clientes");
+  irPestana("agenda");
 };
 $("salir").onclick = mostrarPublica;
 document.querySelectorAll(".pestanas button[data-p]").forEach(b => b.onclick = () => irPestana(b.dataset.p));
 function irPestana(p) {
   document.querySelectorAll(".pestanas button[data-p]").forEach(b => b.classList.toggle("activo", b.dataset.p === p));
-  ["clientes","citas","ajustes","expediente"].forEach(x => $("p-"+x).classList.toggle("oculto", x !== p));
+  ["agenda","clientes","citas","ajustes","expediente"].forEach(x => $("p-"+x).classList.toggle("oculto", x !== p));
+  if (p === "agenda") pintarAgenda();
   if (p === "clientes") pintarClientes();
   if (p === "citas") pintarCitas();
   if (p === "ajustes") { $("a-spa").value = db.ajustes.spa; $("a-whatsapp").value = db.ajustes.whatsapp; $("a-sinpe").value = db.ajustes.sinpe; $("ajustes-ok").classList.add("oculto"); }
@@ -531,10 +555,62 @@ function pintarCitas() {
   if (pas.length) { const h = document.createElement("h3"); h.textContent = "Anteriores"; $("lista-citas").appendChild(h); pas.forEach(pintar); }
 }
 
+// ================= AGENDA =================
+db.cerrados = db.cerrados || {};
+const durDe = nombre => { for (const c of CATEGORIAS) for (const [n, m] of c.servicios) if (n === nombre) return m; return 60; };
+const minDe = hora => { const [h, m] = hora.split(":").map(Number); return h*60 + m; };
+const citasDelDia = f => db.citas.filter(c => c.fecha === f).map(c => ({ c, ini:minDe(c.hora), fin:minDe(c.hora) + durDe(c.servicio) }));
+function espacioLibre(f, ini, dur) {
+  const cerr = db.cerrados[f] || [];
+  for (let m = ini; m < ini + dur; m += 30) if (cerr.includes(m)) return false;
+  return !citasDelDia(f).some(x => x.ini < ini + dur && x.fin > ini);
+}
+let agFecha = hoyISO();
+const horasDelDia = f => { const d = new Date(f + "T12:00:00").getDay(), [a, z] = d === 0 ? HORARIO.domingo : HORARIO.semana, r = []; for (let m = a; m < z; m += 30) r.push(m); return r; };
+const aHHMM = m => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+function pintarAgenda() {
+  $("ag-fecha").value = agFecha;
+  { const t = fechaLarga(agFecha); $("ag-titulo").textContent = t[0].toUpperCase() + t.slice(1); }
+  const domingo = new Date(agFecha + "T12:00:00").getDay() === 0;
+  $("ag-nota").textContent = "Domingo: solo maquillaje, peinado y eventos grandes o bodas.";
+  $("ag-nota").classList.toggle("oculto", !domingo);
+  const cerr = db.cerrados[agFecha] || [], citas = citasDelDia(agFecha);
+  $("ag-lista").innerHTML = "";
+  horasDelDia(agFecha).forEach(m => {
+    const d = document.createElement("div");
+    const cita = citas.find(x => x.ini < m + 30 && x.fin > m);
+    let html = `<span class="h">${hhmm(m)}</span>`;
+    if (cita) { d.className = "slot ocupado"; html += `<span class="e"><b>${esc(cita.c.nombre)}</b> · ${esc(cita.c.servicio)}${cita.c.estado !== "Confirmada" ? " (" + esc(cita.c.estado) + ")" : ""}</span>`; }
+    else if (cerr.includes(m)) { d.className = "slot cerrado"; html += `<span class="e">Cerrado</span><button class="secundario chico" data-a="abrir">Abrir</button>`; }
+    else { d.className = "slot libre"; html += `<span class="e">Libre</span><button class="secundario chico" data-a="anotar">Anotar cita</button><button class="peligro chico" data-a="cerrar">Cerrar</button>`; }
+    d.innerHTML = html;
+    d.querySelectorAll("button").forEach(b => b.onclick = () => {
+      if (b.dataset.a === "anotar") { irPestana("citas"); $("ci-fecha").value = agFecha; $("ci-hora").value = aHHMM(m); $("ci-nombre").focus(); return; }
+      const lista = new Set(db.cerrados[agFecha] || []);
+      b.dataset.a === "cerrar" ? lista.add(m) : lista.delete(m);
+      db.cerrados[agFecha] = [...lista]; if (!lista.size) delete db.cerrados[agFecha];
+      guardarDB(); pintarAgenda();
+    });
+    $("ag-lista").appendChild(d);
+  });
+}
+const moverDia = n => { const d = new Date(agFecha + "T12:00:00"); d.setDate(d.getDate() + n); agFecha = d.toISOString().slice(0,10); pintarAgenda(); };
+$("ag-ant").onclick = () => moverDia(-1);
+$("ag-sig").onclick = () => moverDia(1);
+$("ag-fecha").onchange = () => { if ($("ag-fecha").value) { agFecha = $("ag-fecha").value; pintarAgenda(); } };
+$("ag-cerrar-dia").onclick = () => { if (!confirm("¿Cerrar todos los espacios de este día?")) return; db.cerrados[agFecha] = horasDelDia(agFecha); guardarDB(); pintarAgenda(); };
+$("ag-abrir-dia").onclick = () => { delete db.cerrados[agFecha]; guardarDB(); pintarAgenda(); };
+$("ag-compartir").onclick = () => {
+  const libres = horasDelDia(agFecha).filter(m => espacioLibre(agFecha, m, 30)).map(hhmm);
+  if (!libres.length) { alert("Ese día no quedan espacios libres."); return; }
+  const texto = `Espacios libres en ${db.ajustes.spa} el ${fechaLarga(agFecha)}:\n${libres.join(", ")}\n\nPara apartar se paga el 50% del servicio. Escribime para reservar.`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
+};
+
 // ================= AJUSTES Y COPIAS =================
 $("guardar-ajustes").onclick = () => {
   const w = $("a-whatsapp").value.replace(/\D/g, "");
-  db.ajustes.spa = $("a-spa").value.trim() || "Chez Caballero";
+  db.ajustes.spa = $("a-spa").value.trim() || "She Caballero";
   db.ajustes.whatsapp = /^\d{8}$/.test(w) ? "506" + w : (w || db.ajustes.whatsapp);
   db.ajustes.sinpe = $("a-sinpe").value.trim();
   guardarDB(); aplicarNombre(); $("a-whatsapp").value = db.ajustes.whatsapp; $("ajustes-ok").classList.remove("oculto");
@@ -551,7 +627,7 @@ $("cargar").onchange = async () => {
     const nuevo = JSON.parse(await f.text());
     if (!nuevo.clientes || !nuevo.ajustes) throw 0;
     if (!confirm(`Esta copia tiene ${nuevo.clientes.length} expedientes y ${(nuevo.citas||[]).length} citas. ¿Reemplazar lo que hay ahora en este celular?`)) return;
-    nuevo.ajustes.pin = db.ajustes.pin; db = nuevo; guardarDB(); aplicarNombre(); alert("Copia cargada."); irPestana("clientes");
+    nuevo.ajustes.pin = db.ajustes.pin; nuevo.cerrados = nuevo.cerrados || {}; db = nuevo; guardarDB(); aplicarNombre(); alert("Copia cargada."); irPestana("clientes");
   } catch { alert("Ese archivo no es una copia válida de la agenda."); }
   $("cargar").value = "";
 };
