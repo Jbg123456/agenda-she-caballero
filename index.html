@@ -124,8 +124,7 @@
       <li><b>Para apartar tu espacio</b> se paga el <b>50% del servicio</b> por SINPE Móvil<span id="sinpe-txt"></span>.</li>
       <li>Tu cita <b>solo queda confirmada</b> cuando te respondemos y recibimos el 50%.</li>
       <li><b>Si no llegás a la cita, se cobra el 100% del servicio.</b></li>
-      <li><b>Horario:</b> de 7:00 a. m. a 8:30 p. m. (la última cita es de 7:30 a 8:30 p. m.). <b>De 9:00 a. m. a 1:00 p. m. no hay citas.</b></li>
-      <li>Lunes a sábado: todos los servicios. <b>Domingos: solo maquillaje, peinado y eventos o bodas.</b></li>
+      <li>Lunes a sábado: todos los servicios. <b>Domingos: solo maquillaje y peinado, eventos y bodas.</b></li>
     </ul>
   </section>
 </div>
@@ -300,7 +299,7 @@ function pintarHoras() {
   if (!sel.servicio || !sel.fecha) return;
   const dia = new Date(sel.fecha + "T12:00:00").getDay();
   if (dia === 0 && !sel.cat.domingo) {
-    $("aviso-fecha").innerHTML = "Los <b>domingos</b> son solo para <b>maquillaje, peinado y eventos o bodas</b>. Elegí otro día, por favor.";
+    $("aviso-fecha").innerHTML = "Los <b>domingos</b> son solo para <b>maquillaje y peinado, eventos y bodas</b>. Elegí otro día, por favor.";
     $("aviso-fecha").classList.remove("oculto"); return;
   }
   if (sel.hora !== null && !espacioLibre(sel.fecha, sel.hora, sel.dur)) sel.hora = null;
@@ -615,7 +614,7 @@ function pintarAgenda() {
   $("ag-fecha").value = agFecha; pintarNube();
   { const t = fechaLarga(agFecha); $("ag-titulo").textContent = t[0].toUpperCase() + t.slice(1); }
   const domingo = new Date(agFecha + "T12:00:00").getDay() === 0;
-  $("ag-nota").textContent = "Domingo: solo maquillaje, peinado y eventos o bodas.";
+  $("ag-nota").textContent = "Domingo: solo maquillaje y peinado, eventos y bodas.";
   $("ag-nota").classList.toggle("oculto", !domingo);
   const cerr = db.cerrados[agFecha] || [], citas = citasDelDia(agFecha);
   $("ag-lista").innerHTML = "";
