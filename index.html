@@ -54,6 +54,18 @@
   .slot.libre { background:#eef7f1; } .slot.libre .e { color:var(--verde); font-weight:600; }
   .slot.ocupado { background:var(--rosa2); }
   .slot.cerrado { background:#eeeeee; color:var(--gris); }
+  .slot.pendiente { background:#fff4d6; }
+  .cal { margin-top:6px; }
+  .cal-cab { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-weight:600; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .cal-grid .dsem { text-align:center; font-size:.72rem; color:var(--gris); }
+  .cal-dia { aspect-ratio:1/1; padding:0; border:1px solid var(--linea); border-radius:10px; background:var(--crema); color:var(--cafe); font-weight:400; font-size:.95rem; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .cal-dia small { font-size:.6rem; line-height:1.1; color:var(--rosa); font-weight:600; }
+  .cal-dia.hoy { border:2px solid var(--cafe); }
+  .cal-dia.sel { background:var(--rosa); border-color:var(--rosa); color:#fff; }
+  .cal-dia.sel small { color:#fff; }
+  .cal-dia:disabled { opacity:.3; cursor:default; background:#f1ecea; }
+  .solicitud { border:1px solid #f0d58a; background:#fff8e4; border-radius:12px; padding:11px 12px; margin-top:8px; }
   .pestanas { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
   .pestanas button { background:var(--blanco); border:1px solid var(--linea); color:var(--cafe); white-space:nowrap; }
   .pestanas button.activo { background:var(--cafe); color:var(--crema); }
@@ -97,8 +109,9 @@
 
   <section id="paso-fecha" class="oculto">
     <h2>2. Elegí el día y la hora</h2>
-    <label for="fecha">Día</label>
-    <input type="date" id="fecha">
+    <div id="cal" class="cal"></div>
+    <p id="nota-domingo" style="font-size:.82rem;color:var(--gris);margin:6px 0 0">Los domingos son solo para maquillaje y peinado, eventos y bodas.</p>
+    <p id="titulo-horas" style="font-weight:600;margin:12px 0 0"></p>
     <div id="aviso-fecha" class="aviso oculto"></div>
     <div id="cargando-horas" class="aviso">Revisando espacios disponibles…</div>
     <div class="horas" id="horas"></div>
@@ -150,7 +163,8 @@
     <section id="p-agenda" class="oculto">
       <h2>📅 Agenda</h2>
       <div id="ag-nube" class="aviso" style="margin:0 0 10px"></div>
-      <div class="fila"><button class="secundario chico" id="ag-ant" style="flex:0 0 auto">◀ Día</button><input type="date" id="ag-fecha"><button class="secundario chico" id="ag-sig" style="flex:0 0 auto">Día ▶</button></div>
+      <div id="ag-solicitudes"></div>
+      <div id="ag-cal" class="cal"></div>
       <p id="ag-titulo" style="font-weight:600;margin:12px 0 0"></p>
       <div id="ag-nota" class="aviso oculto"></div>
       <div class="fila" style="margin-top:8px"><button class="secundario chico" id="ag-cerrar-dia">Cerrar todo el día</button><button class="secundario chico" id="ag-abrir-dia">Abrir todo el día</button></div>
@@ -252,8 +266,9 @@ const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto"
 
 const $ = id => document.getElementById(id);
 const CLAVE = "agendaSpa";
-let db = JSON.parse(localStorage.getItem(CLAVE) || "null") || { ajustes:{ spa:"She Caballero", whatsapp:"50672822130", sinpe:"", pin:"" }, clientes:[], citas:[] };
+let db = JSON.parse(localStorage.getItem(CLAVE) || "null") || { ajustes:{ spa:"She Caballero", whatsapp:"50660814726", sinpe:"", pin:"" }, clientes:[], citas:[] };
 if (db.ajustes.spa === "Chez Caballero") db.ajustes.spa = "She Caballero";
+if (db.ajustes.whatsapp === "50672822130") db.ajustes.whatsapp = "50660814726";
 const guardarDB = () => localStorage.setItem(CLAVE, JSON.stringify(db));
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const hhmm = m => { const h = Math.floor(m/60), mm = m%60, h12 = ((h+11)%12)+1; return `${h12}:${String(mm).padStart(2,"0")} ${h<12?"a. m.":"p. m."}`; };
@@ -288,12 +303,50 @@ function pintarServicios() {
     const d = document.createElement("div");
     d.className = "servicio" + (sel.servicio === n ? " activo" : "");
     d.innerHTML = `<span>${n}</span><small>${et || durTxt(m)}</small>`;
-    d.onclick = () => { sel.servicio = n; sel.dur = m; sel.et = et || durTxt(m); sel.hora = null; pintarServicios(); pintarHoras(); pasos(); };
+    d.onclick = () => { sel.servicio = n; sel.dur = m; sel.et = et || durTxt(m); sel.hora = null; if (sel.fecha && !diaDisponible(sel.fecha)) sel.fecha = ""; pintarServicios(); pintarCalCliente(); pintarHoras(); pasos(); };
     $("servicios").appendChild(d);
   });
 }
+function horasLibres(f, dur) {
+  const { abre, cierra, descanso:[d1, d2] } = HORARIO, r = [];
+  const ahora = new Date(), esHoy = f === hoyISO(), minAhora = ahora.getHours()*60 + ahora.getMinutes() + 60;
+  for (let m = abre; m + dur <= cierra; m += 30) {
+    if (esHoy && m < minAhora) continue;
+    if (m < d2 && m + dur > d1) continue;
+    if (espacioLibre(f, m, dur)) r.push(m);
+  }
+  return r;
+}
+const maxISO = (() => { const d = new Date(); d.setDate(d.getDate() + 90); return d.toISOString().slice(0,10); })();
+function diaDisponible(f) {
+  if (f < hoyISO() || f > maxISO || !sel.servicio) return false;
+  if (new Date(f + "T12:00:00").getDay() === 0 && !sel.cat.domingo) return false;
+  return horasLibres(f, sel.dur).length > 0;
+}
+const sumarMes = (mes, n) => { const [y, m] = mes.split("-").map(Number), d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; };
+function pintarCalendario(el, o) {
+  const [y, m] = o.mes.split("-").map(Number), dias = new Date(y, m, 0).getDate(), vacio = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const nombreMes = MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1);
+  let html = `<div class="cal-cab"><button type="button" class="secundario chico" data-mv="-1">◀</button><span>${nombreMes} ${y}</span><button type="button" class="secundario chico" data-mv="1">▶</button></div><div class="cal-grid">`;
+  html += ["Lu","Ma","Mi","Ju","Vi","Sá","Do"].map(d => `<span class="dsem">${d}</span>`).join("") + "<span></span>".repeat(vacio);
+  for (let d = 1; d <= dias; d++) {
+    const f = `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`, ok = o.ok(f), marca = o.marca ? o.marca(f) : "";
+    html += `<button type="button" class="cal-dia${f === o.sel ? " sel" : ""}${f === hoyISO() ? " hoy" : ""}" data-f="${f}"${ok ? "" : " disabled"}>${d}${marca ? `<small>${marca}</small>` : ""}</button>`;
+  }
+  el.innerHTML = html + "</div>";
+  el.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => o.mover(+b.dataset.mv));
+  el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => o.elegir(b.dataset.f));
+}
+let calMes = hoyISO().slice(0, 7);
+function pintarCalCliente() {
+  $("nota-domingo").classList.toggle("oculto", !sel.cat || !!sel.cat.domingo);
+  pintarCalendario($("cal"), { mes:calMes, sel:sel.fecha, ok:diaDisponible,
+    elegir: f => { sel.fecha = f; sel.hora = null; pintarCalCliente(); pintarHoras(); pasos(); },
+    mover: n => { calMes = sumarMes(calMes, n); pintarCalCliente(); } });
+}
 function pintarHoras() {
   $("horas").innerHTML = ""; $("aviso-fecha").classList.add("oculto");
+  $("titulo-horas").textContent = sel.fecha ? "Horas libres el " + fechaLarga(sel.fecha) + ":" : "Tocá un día del calendario para ver las horas libres.";
   if (!sel.servicio || !sel.fecha) return;
   const dia = new Date(sel.fecha + "T12:00:00").getDay();
   if (dia === 0 && !sel.cat.domingo) {
@@ -301,14 +354,8 @@ function pintarHoras() {
     $("aviso-fecha").classList.remove("oculto"); return;
   }
   if (sel.hora !== null && !espacioLibre(sel.fecha, sel.hora, sel.dur)) sel.hora = null;
-  const { abre, cierra, descanso:[d1, d2] } = HORARIO;
-  const ahora = new Date(), esHoy = sel.fecha === hoyISO(), minAhora = ahora.getHours()*60 + ahora.getMinutes() + 60;
-  let hay = 0;
-  for (let m = abre; m + sel.dur <= cierra; m += 30) {
-    if (esHoy && m < minAhora) continue;
-    if (m < d2 && m + sel.dur > d1) continue;
-    if (!espacioLibre(sel.fecha, m, sel.dur)) continue;
-    hay++;
+  const libres = horasLibres(sel.fecha, sel.dur), hay = libres.length;
+  for (const m of libres) {
     const b = document.createElement("div");
     b.className = "hora" + (sel.hora === m ? " activo" : "");
     b.textContent = hhmm(m);
@@ -324,9 +371,6 @@ function pasos() {
   if (listo) $("resumen").innerHTML = `<b>${esc(sel.servicio)}</b> (${sel.et})<br>${fechaLarga(sel.fecha)}, ${hhmm(sel.hora)}<br><small>Pendiente de confirmar disponibilidad.</small>`;
   $("enviado").classList.add("oculto");
 }
-$("fecha").min = hoyISO();
-{ const max = new Date(); max.setDate(max.getDate()+90); $("fecha").max = max.toISOString().slice(0,10); }
-$("fecha").onchange = () => { sel.fecha = $("fecha").value; sel.hora = null; pintarHoras(); pasos(); };
 
 $("enviar").onclick = () => {
   const nombre = $("r-nombre").value.trim(), tel = $("r-telefono").value.trim();
@@ -342,6 +386,12 @@ $("enviar").onclick = () => {
   window.open(`https://wa.me/${db.ajustes.whatsapp}?text=${encodeURIComponent(texto)}`, "_blank");
   $("enviado").innerHTML = "✅ Se abrió WhatsApp con tu solicitud. <b>Tu cita todavía no está confirmada</b>: te vamos a responder para confirmar el espacio y el pago del 50%.";
   $("enviado").classList.remove("oculto");
+  if (AGENDA_URL) fetch(AGENDA_URL, { method:"POST", keepalive:true, body:JSON.stringify({ accion:"solicitud", nombre, tel, servicio:sel.servicio, fecha:sel.fecha, hora:sel.hora, dur:sel.dur, nota:$("r-nota").value.trim() }) })
+    .then(r => r.json()).then(r => {
+      if (r.ok) $("enviado").innerHTML += "<br>📅 Tu solicitud también quedó anotada en la agenda del spa.";
+      else if (r.error === "ocupado") $("enviado").innerHTML += "<br>⚠️ Ese espacio se acaba de ocupar. Te vamos a ofrecer otra hora por WhatsApp.";
+      cargarRemoto();
+    }).catch(() => {});
 };
 
 // ================= PANEL: ACCESO =================
@@ -360,7 +410,7 @@ $("entrar").onclick = () => {
   if (!db.ajustes.pin) { db.ajustes.pin = p; guardarDB(); }
   else if (p !== db.ajustes.pin) { alert("PIN incorrecto."); return; }
   $("candado").classList.add("oculto"); $("panel").classList.remove("oculto");
-  irPestana("agenda"); subirAgenda();
+  irPestana("agenda"); subirAgenda(); cargarSolicitudes();
 };
 $("salir").onclick = mostrarPublica;
 document.querySelectorAll(".pestanas button[data-p]").forEach(b => b.onclick = () => irPestana(b.dataset.p));
@@ -550,7 +600,7 @@ function pintarCitas() {
     if (c.tel) { const w = document.createElement("a"); w.className = "boton secundario chico"; w.style.textAlign = "center"; w.style.textDecoration = "none"; w.textContent = "WhatsApp"; w.target = "_blank";
       w.href = `https://wa.me/${c.tel.replace(/\D/g,"").replace(/^(\d{8})$/,"506$1")}?text=${encodeURIComponent(`Hola ${c.nombre}, te recordamos tu cita de ${c.servicio} el ${fechaLarga(c.fecha)} a las ${hhmm(h*60+m)} en ${db.ajustes.spa}. ¡Te esperamos!`)}`; fila.appendChild(w); }
     const x = document.createElement("button"); x.className = "peligro chico"; x.textContent = "Borrar";
-    x.onclick = () => { if (confirm("¿Borrar esta cita?")) { db.citas = db.citas.filter(y => y !== c); guardarDB(); pintarCitas(); subirAgenda(); } }; fila.appendChild(x);
+    x.onclick = () => { if (confirm("¿Borrar esta cita?")) { db.citas = db.citas.filter(y => y !== c); guardarDB(); pintarCitas(); subirAgenda(); if (c.solicitud) avisarNube({ accion:"responder", id:c.solicitud, estado:"borrada" }); } }; fila.appendChild(x);
     d.appendChild(fila); $("lista-citas").appendChild(d);
   };
   prox.forEach(pintar);
@@ -581,10 +631,46 @@ function subirAgenda() {
     pintarNube();
   }, 700);
 }
+let solicitudes = [];
+const avisarNube = o => AGENDA_URL && db.ajustes.codigo ? fetch(AGENDA_URL, { method:"POST", body:JSON.stringify({ ...o, codigo:db.ajustes.codigo }) }).then(r => r.json()).catch(() => null) : Promise.resolve(null);
+async function cargarSolicitudes() {
+  const r = await avisarNube({ accion:"listar" });
+  if (r && r.ok) { solicitudes = r.solicitudes || []; if (!$("p-agenda").classList.contains("oculto")) pintarAgenda(); }
+}
+setInterval(() => { if (!$("panel").classList.contains("oculto")) cargarSolicitudes(); }, 60000);
+const pendientes = () => solicitudes.filter(s => s.estado === "pendiente");
+function responderSolicitud(s, estado) {
+  const tel = s.tel.replace(/\D/g, "").replace(/^(\d{8})$/, "506$1");
+  const txt = estado === "confirmada"
+    ? `Hola ${s.nombre}, tu cita de ${s.servicio} el ${fechaLarga(s.fecha)} a las ${hhmm(s.hora)} en ${db.ajustes.spa} está disponible. Para dejarla confirmada, enviá el 50% del servicio por SINPE Móvil${db.ajustes.sinpe ? " al " + db.ajustes.sinpe : ""}. ¡Te esperamos!`
+    : `Hola ${s.nombre}, lo sentimos: el espacio de ${s.servicio} el ${fechaLarga(s.fecha)} a las ${hhmm(s.hora)} no está disponible. ¿Te sirve otro día u hora?`;
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(txt)}`, "_blank");
+  if (estado === "confirmada") { db.citas.push({ id:Date.now().toString(36), nombre:s.nombre, tel:s.tel, servicio:s.servicio, fecha:s.fecha, hora:aHHMM(s.hora), precio:0, abono:0, estado:"Confirmada", solicitud:s.id }); guardarDB(); subirAgenda(); }
+  s.estado = estado; pintarAgenda();
+  avisarNube({ accion:"responder", id:s.id, estado }).then(cargarSolicitudes);
+}
+function pintarSolicitudes() {
+  const el = $("ag-solicitudes"), lista = pendientes();
+  if (!AGENDA_URL || !db.ajustes.codigo) { el.innerHTML = ""; return; }
+  el.innerHTML = lista.length ? `<h3 style="margin-top:0">📥 Solicitudes nuevas (${lista.length})</h3>` : `<p style="font-size:.88rem;color:var(--gris);margin:0 0 8px">📥 No hay solicitudes nuevas.</p>`;
+  lista.forEach(s => {
+    const d = document.createElement("div"); d.className = "solicitud";
+    d.innerHTML = `<b>${esc(s.nombre)}</b> · ${esc(s.servicio)}<br><small>${fechaLarga(s.fecha)}, ${hhmm(s.hora)} · Tel. ${esc(s.tel)}</small>${s.nota ? `<div style="font-size:.88rem">💬 ${esc(s.nota)}</div>` : ""}`;
+    const fila = document.createElement("div"); fila.className = "fila"; fila.style.marginTop = "8px";
+    [["✅ Confirmar", "secundario", "confirmada"], ["❌ Rechazar", "peligro", "rechazada"]].forEach(([t, cl, est]) => {
+      const b = document.createElement("button"); b.className = cl + " chico"; b.textContent = t;
+      b.onclick = () => { if (est === "rechazada" && !confirm("¿Rechazar esta solicitud?")) return; responderSolicitud(s, est); };
+      fila.appendChild(b);
+    });
+    const ver = document.createElement("button"); ver.className = "secundario chico"; ver.textContent = "Ver día";
+    ver.onclick = () => { agFecha = s.fecha; agMes = s.fecha.slice(0, 7); pintarAgenda(); $("ag-titulo").scrollIntoView({ behavior:"smooth" }); };
+    fila.appendChild(ver); d.appendChild(fila); el.appendChild(d);
+  });
+}
 async function cargarRemoto() {
   if (AGENDA_URL) try { const r = await (await fetch(AGENDA_URL + "?a=leer&t=" + Date.now())).json(); if (r.ok) remoto = r.ocupado || {}; } catch {}
   $("cargando-horas").classList.add("oculto");
-  pintarHoras(); pasos();
+  pintarCalCliente(); pintarHoras(); pasos();
 }
 function pintarNube() {
   const el = $("ag-nube"); el.className = "aviso";
@@ -605,11 +691,15 @@ function espacioLibre(f, ini, dur) {
   if ((remoto[f] || []).some(([a, z]) => a < ini + dur && z > ini)) return false;
   return !citasDelDia(f).some(x => x.ini < ini + dur && x.fin > ini);
 }
-let agFecha = hoyISO();
+let agFecha = hoyISO(), agMes = agFecha.slice(0, 7);
 const horasDelDia = () => { const { abre, cierra, descanso:[d1, d2] } = HORARIO, r = []; for (let m = abre; m < cierra; m += 30) if (m < d1 || m >= d2) r.push(m); return r; };
 const aHHMM = m => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
 function pintarAgenda() {
-  $("ag-fecha").value = agFecha; pintarNube();
+  pintarNube(); pintarSolicitudes();
+  pintarCalendario($("ag-cal"), { mes:agMes, sel:agFecha, ok:() => true,
+    marca: f => { const n = db.citas.filter(c => c.fecha === f).length + pendientes().filter(s => s.fecha === f).length; return n ? "● " + n : (db.cerrados[f] ? "✕" : ""); },
+    elegir: f => { agFecha = f; pintarAgenda(); },
+    mover: n => { agMes = sumarMes(agMes, n); pintarAgenda(); } });
   { const t = fechaLarga(agFecha); $("ag-titulo").textContent = t[0].toUpperCase() + t.slice(1); }
   const domingo = new Date(agFecha + "T12:00:00").getDay() === 0;
   $("ag-nota").textContent = "Domingo: solo maquillaje y peinado, eventos y bodas.";
@@ -619,8 +709,10 @@ function pintarAgenda() {
   horasDelDia(agFecha).forEach(m => {
     const d = document.createElement("div");
     const cita = citas.find(x => x.ini < m + 30 && x.fin > m);
+    const sol = pendientes().find(s => s.fecha === agFecha && s.hora < m + 30 && s.hora + s.dur > m);
     let html = `<span class="h">${hhmm(m)}</span>`;
-    if (cita) { d.className = "slot ocupado"; html += `<span class="e"><b>${esc(cita.c.nombre)}</b> · ${esc(cita.c.servicio)}${cita.c.estado !== "Confirmada" ? " (" + esc(cita.c.estado) + ")" : ""}</span>`; }
+    if (!cita && sol) { d.className = "slot pendiente"; html += `<span class="e">🕓 <b>Solicitud: ${esc(sol.nombre)}</b> · ${esc(sol.servicio)}</span>`; }
+    else if (cita) { d.className = "slot ocupado"; html += `<span class="e"><b>${esc(cita.c.nombre)}</b> · ${esc(cita.c.servicio)}${cita.c.estado !== "Confirmada" ? " (" + esc(cita.c.estado) + ")" : ""}</span>`; }
     else if (cerr.includes(m)) { d.className = "slot cerrado"; html += `<span class="e">Cerrado</span><button class="secundario chico" data-a="abrir">Abrir</button>`; }
     else { d.className = "slot libre"; html += `<span class="e">Libre</span><button class="secundario chico" data-a="anotar">Anotar cita</button><button class="peligro chico" data-a="cerrar">Cerrar</button>`; }
     d.innerHTML = html;
@@ -634,10 +726,6 @@ function pintarAgenda() {
     $("ag-lista").appendChild(d);
   });
 }
-const moverDia = n => { const d = new Date(agFecha + "T12:00:00"); d.setDate(d.getDate() + n); agFecha = d.toISOString().slice(0,10); pintarAgenda(); };
-$("ag-ant").onclick = () => moverDia(-1);
-$("ag-sig").onclick = () => moverDia(1);
-$("ag-fecha").onchange = () => { if ($("ag-fecha").value) { agFecha = $("ag-fecha").value; pintarAgenda(); } };
 $("ag-cerrar-dia").onclick = () => { if (!confirm("¿Cerrar todos los espacios de este día?")) return; db.cerrados[agFecha] = horasDelDia(agFecha); guardarDB(); pintarAgenda(); subirAgenda(); };
 $("ag-abrir-dia").onclick = () => { delete db.cerrados[agFecha]; guardarDB(); pintarAgenda(); subirAgenda(); };
 $("ag-compartir").onclick = () => {
@@ -696,7 +784,7 @@ $("instalar").onclick = async () => {
 
 // ================= INICIO =================
 { const m = location.hash.match(/codigo=([\w-]+)/); if (m) { db.ajustes.codigo = m[1]; guardarDB(); history.replaceState(null, "", location.pathname); alert("Listo: este celular quedó conectado como la dueña de la agenda en línea."); } }
-aplicarNombre(); armarFormulario(); llenarServicios(); pintarCategorias(); pasos();
+aplicarNombre(); armarFormulario(); llenarServicios(); pintarCategorias(); pasos(); pintarHoras();
 if (!AGENDA_URL) $("cargando-horas").classList.add("oculto");
 cargarRemoto();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
